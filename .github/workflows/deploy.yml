@@ -1,0 +1,154 @@
+name: CI & Deploy to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main
+      - prod
+      - uat
+      - dev
+  pull_request:
+    branches:
+      - main
+      - prod
+      - uat
+      - dev
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Cloudflare environment to deploy
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+          - prod
+          - uat
+          - dev
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-test:
+    name: FastAPI Backend Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest suite
+        run: python -m pytest -v
+
+  frontend-build:
+    name: Next.js Static Export & Checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Build Next.js static export
+        run: npm run build:export
+        env:
+          NEXT_OUTPUT_EXPORT: "true"
+
+      - name: Upload static export artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-out
+          path: web/out
+          retention-days: 1
+          include-hidden-files: true
+
+  deploy-cloudflare:
+    name: Deploy to Cloudflare Workers
+    needs: [backend-test, frontend-build]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install Node dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Download built static export
+        uses: actions/download-artifact@v4
+        with:
+          name: web-out
+          path: web/out
+
+      - name: Resolve Cloudflare target & deploy command
+        id: cf_target
+        shell: bash
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL || vars.BACKEND_URL }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TARGET="${{ inputs.environment }}"
+          else
+            case "${{ github.ref_name }}" in
+              prod) TARGET="prod" ;;
+              uat)  TARGET="uat" ;;
+              dev)  TARGET="dev" ;;
+              *)    TARGET="production" ;;
+            esac
+          fi
+
+          CMD="deploy --env $TARGET"
+          if [ -n "${BACKEND_URL:-}" ]; then
+            CMD="$CMD --var BACKEND_URL:${BACKEND_URL}"
+          fi
+
+          echo "cmd=$CMD" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy Worker & Static Assets
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: web
+          command: ${{ steps.cf_target.outputs.cmd }}

@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-business-detective",
+  "main": "worker.ts",
+  "compatibility_date": "2025-09-01",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/avatar/*"]
+  },
+  "vars": {
+    "BACKEND_URL": "https://your-fastapi-backend.onrender.com"
+  },
+  "env": {
+    "production": {
+      "name": "ai-business-detective",
+      "vars": {
+        "BACKEND_URL": "https://your-fastapi-backend.onrender.com"
+      }
+    },
+    "dev": {
+      "name": "ai-business-detective-dev",
+      "vars": {
+        "BACKEND_URL": "https://your-fastapi-backend-dev.onrender.com"
+      }
+    },
+    "uat": {
+      "name": "ai-business-detective-uat",
+      "vars": {
+        "BACKEND_URL": "https://your-fastapi-backend-uat.onrender.com"
+      }
+    },
+    "prod": {
+      "name": "ai-business-detective-prod",
+      "vars": {
+        "BACKEND_URL": "https://your-fastapi-backend.onrender.com"
+      }
+    }
+  }
+}

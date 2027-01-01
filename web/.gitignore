@@ -20,12 +20,17 @@
 # production
 /build
 
-# netlify / vercel
+# netlify / vercel / cloudflare
 .netlify
 .vercel
+.wrangler/
+.dev.vars
+.wrangler-dry/
 
 # misc
 .DS_Store
+Thumbs.db
+desktop.ini
 *.pem
 
 # debug
