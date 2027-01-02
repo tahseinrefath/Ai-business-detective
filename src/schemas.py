@@ -54,6 +54,12 @@ class AskRequest(InvestigateRequest):
     question: str = ""
 
 
+class AssistantRequest(BaseModel):
+    dataset: str = ""
+    question: str = ""
+    metric: str | None = None
+
+
 class ReportCreateRequest(BaseModel):
     metric: str | None = None
     previous: str | None = None

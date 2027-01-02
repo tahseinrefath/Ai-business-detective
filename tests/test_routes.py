@@ -131,3 +131,19 @@ def test_dynamic_row_crud_updates_dashboard(client):
     after_del = client.get(f"/api/dashboard?dataset={ds}").json
     assert after_del["kpis"]["total_sales"] == before_sales
     assert after_del["meta"]["row_count"] == before_rows
+
+
+def test_assistant_answers_dataset_questions(client):
+    assert client.post("/api/assistant", json={"question": ""}).status_code == 400
+    guide = client.post("/api/assistant", json={"question": "How does this work?"})
+    assert guide.status_code == 200 and guide.json["source"] == "guide"
+    assert client.post("/api/assistant", json={"dataset": "nope", "question": "summary"}).status_code == 404
+
+    ds = client.post("/api/sample", json={"kind": "clean"}).json["dataset"]["id"]
+    kpi_ans = client.post("/api/assistant", json={"dataset": ds, "question": "Summarize KPIs and health score"})
+    assert kpi_ans.status_code == 200 and kpi_ans.json["source"] == "analytics"
+    assert "Health Score" in kpi_ans.json["answer"] and len(kpi_ans.json["follow_ups"]) >= 1
+
+    why_ans = client.post("/api/assistant", json={"dataset": ds, "question": "Why did profit decline and any anomalies?"})
+    assert why_ans.status_code == 200
+    assert "Laptop" in why_ans.json["answer"] and "Unusual Days Flagged" in why_ans.json["answer"]

@@ -2,15 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { createStudioEnvironment } from "@/lib/procedural3d";
 
-const TILT_SELECTOR = ".card.hover, .card.kpi, .card.feat, .hero-card, .stats .card, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
+const TILT_SELECTOR =
+  ".card.hover, .card.kpi, .card.feat, .hero-card, .stats .card, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
 const SPOT_SELECTOR = ".card, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
 
 export function BgNetwork() {
   const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    // 1. Global 3D pointer tilt & dynamic specular spotlight across all cards
+    // 1. Global 3D pointer tilt (display cards) & dynamic specular rim spotlight (all panels)
     let activeCard: HTMLElement | null = null;
     let tiltRaf = 0;
 
@@ -49,8 +51,8 @@ export function BgNetwork() {
 
         const nx = (px / r.width - 0.5) * 2;
         const ny = (py / r.height - 0.5) * 2;
-        const rx = THREE.MathUtils.clamp(-ny * 4.2, -5, 5);
-        const ry = THREE.MathUtils.clamp(nx * 4.2, -5, 5);
+        const rx = THREE.MathUtils.clamp(-ny * 4.0, -4.5, 4.5);
+        const ry = THREE.MathUtils.clamp(nx * 4.0, -4.5, 4.5);
         tiltCard.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
         tiltCard.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
         tiltCard.style.setProperty("--tz", "10px");
@@ -65,7 +67,7 @@ export function BgNetwork() {
     document.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("blur", onPointerLeaveWindow);
 
-    // 2. IntersectionObserver for 3D scroll reveals
+    // 2. IntersectionObserver for smooth 3D scroll reveals
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -107,7 +109,7 @@ export function BgNetwork() {
     mo.observe(document.body, { childList: true, subtree: true });
     mono(document.body);
 
-    // 4. Site-wide GPU-Instanced Three.js 3D Ambient Depth Backdrop
+    // 4. Site-wide GPU-Instanced Three.js Studio PBR Architectural Depth Backdrop
     const host = hostRef.current;
     let cleanup3d: (() => void) | null = null;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -122,61 +124,89 @@ export function BgNetwork() {
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.05;
+        renderer.toneMappingExposure = 1.08;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
         host.appendChild(renderer.domElement);
 
         const scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2("#050507", 0.052);
+        scene.fog = new THREE.FogExp2("#050507", 0.055);
 
-        const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.5, 45);
-        camera.position.set(0, 1.2, 10.5);
+        const envMap = createStudioEnvironment(renderer);
+        scene.environment = envMap;
 
-        const hemi = new THREE.HemisphereLight("#c9cdd3", "#050507", 0.7);
-        const rim = new THREE.DirectionalLight("#ff1a40", 1.8);
-        rim.position.set(6, 5, 4);
-        const fill = new THREE.DirectionalLight("#c9cdd3", 1.1);
-        fill.position.set(-6, -3, 6);
-        scene.add(hemi, rim, fill);
+        const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 48);
+        camera.position.set(0, 1.35, 11);
 
-        // Deep 3D floor grid plane
-        const grid = new THREE.GridHelper(44, 34, "#4d525a", "#15151c");
-        grid.position.set(0, -4.5, -6);
+        const hemi = new THREE.HemisphereLight("#c9cdd3", "#050507", 0.55);
+        const key = new THREE.DirectionalLight("#f2f4f7", 1.25);
+        key.position.set(5, 8, 6);
+        const rim = new THREE.DirectionalLight("#ff1a40", 1.9);
+        rim.position.set(-7, 4, -3);
+        scene.add(hemi, key, rim);
+
+        // Deep architectural perspective grid
+        const grid = new THREE.GridHelper(48, 36, "#4d525a", "#15151c");
+        grid.position.set(0, -4.6, -7);
         scene.add(grid);
 
-        // 140 GPU-instanced 3D polyhedra in 1 draw call
-        const COUNT = 140;
-        const geo = new THREE.OctahedronGeometry(0.18, 0);
-        const mat = new THREE.MeshStandardMaterial({
+        // Layer 1: 110 GPU-instanced beveled hexagonal data prisms (1 draw call)
+        const PRISM_COUNT = 110;
+        const prismGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.46, 6);
+        const pbrMat = new THREE.MeshStandardMaterial({
           color: "#ffffff",
-          metalness: 0.82,
-          roughness: 0.28,
+          metalness: 0.88,
+          roughness: 0.24,
+          envMap,
+          envMapIntensity: 1.35,
         });
-        const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        const prismMesh = new THREE.InstancedMesh(prismGeo, pbrMat, PRISM_COUNT);
+        prismMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
-        const nodes = Array.from({ length: COUNT }, (_, i) => ({
-          x: ((i * 73) % 280) / 10 - 14,
-          y: ((i * 41) % 160) / 10 - 8,
-          z: -((i * 29) % 180) / 10,
-          sx: 0.45 + ((i * 17) % 10) * 0.09,
-          speed: 0.14 + ((i * 13) % 9) * 0.03,
-          phase: i * 0.47,
+        const prismNodes = Array.from({ length: PRISM_COUNT }, (_, i) => ({
+          x: ((i * 79) % 280) / 10 - 14,
+          y: ((i * 43) % 160) / 10 - 8,
+          z: -((i * 31) % 190) / 10,
+          sx: 0.5 + ((i * 19) % 10) * 0.08,
+          speed: 0.12 + ((i * 13) % 9) * 0.025,
+          phase: i * 0.53,
+        }));
+
+        // Layer 2: 28 GPU-instanced precision gyro rings (1 draw call)
+        const RING_COUNT = 28;
+        const ringGeo = new THREE.TorusGeometry(0.36, 0.024, 10, 28);
+        const ringMesh = new THREE.InstancedMesh(ringGeo, pbrMat, RING_COUNT);
+        ringMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+        const ringNodes = Array.from({ length: RING_COUNT }, (_, i) => ({
+          x: ((i * 107) % 240) / 10 - 12,
+          y: ((i * 67) % 140) / 10 - 7,
+          z: -2 - ((i * 41) % 150) / 10,
+          sx: 0.65 + ((i * 11) % 8) * 0.12,
+          speed: 0.1 + ((i * 7) % 7) * 0.03,
+          phase: i * 0.9,
         }));
 
         const silver = new THREE.Color("#c9cdd3");
-        const dim = new THREE.Color("#4d525a");
+        const obsidian = new THREE.Color("#4d525a");
         const crimson = new THREE.Color("#ff1a40");
-        for (let i = 0; i < COUNT; i++) {
-          mesh.setColorAt(i, i % 5 === 0 ? crimson : i % 2 === 0 ? silver : dim);
+
+        for (let i = 0; i < PRISM_COUNT; i++) {
+          prismMesh.setColorAt(i, i % 6 === 0 ? crimson : i % 2 === 0 ? silver : obsidian);
         }
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        scene.add(mesh);
+        if (prismMesh.instanceColor) prismMesh.instanceColor.needsUpdate = true;
+
+        for (let i = 0; i < RING_COUNT; i++) {
+          ringMesh.setColorAt(i, i % 3 === 0 ? crimson : silver);
+        }
+        if (ringMesh.instanceColor) ringMesh.instanceColor.needsUpdate = true;
+
+        scene.add(prismMesh, ringMesh);
 
         let targetCamX = 0;
-        let targetCamY = 1.2;
+        let targetCamY = 1.35;
         const onParallax = (e: PointerEvent) => {
-          targetCamX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 1.4;
-          targetCamY = 1.2 - (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.8;
+          targetCamX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 1.6;
+          targetCamY = 1.35 - (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.85;
         };
         window.addEventListener("pointermove", onParallax, { passive: true });
 
@@ -195,23 +225,34 @@ export function BgNetwork() {
           const t = now * 0.0005;
           camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.04);
           camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.04);
-          camera.lookAt(0, 0, -4);
+          camera.lookAt(0, 0, -4.5);
 
-          grid.position.z = -6 + ((t * 1.6) % 1.3);
+          grid.position.z = -7 + ((t * 1.4) % 1.33);
 
-          for (let i = 0; i < COUNT; i++) {
-            const n = nodes[i];
+          for (let i = 0; i < PRISM_COUNT; i++) {
+            const n = prismNodes[i];
             dummy.position.set(
-              n.x + Math.sin(t * n.speed + n.phase) * 0.45,
+              n.x + Math.sin(t * n.speed + n.phase) * 0.4,
               n.y + Math.cos(t * n.speed * 0.8 + n.phase) * 0.35,
               n.z
             );
-            dummy.rotation.set(t * n.speed + n.phase, t * 0.7 + n.phase, 0);
+            dummy.rotation.set(t * n.speed + n.phase, t * 0.65 + n.phase, 0);
             dummy.scale.setScalar(n.sx);
             dummy.updateMatrix();
-            mesh.setMatrixAt(i, dummy.matrix);
+            prismMesh.setMatrixAt(i, dummy.matrix);
           }
-          mesh.instanceMatrix.needsUpdate = true;
+          prismMesh.instanceMatrix.needsUpdate = true;
+
+          for (let i = 0; i < RING_COUNT; i++) {
+            const r = ringNodes[i];
+            dummy.position.set(r.x, r.y + Math.sin(t * 0.6 + r.phase) * 0.3, r.z);
+            dummy.rotation.set(t * r.speed + r.phase, t * r.speed * 1.2, r.phase);
+            dummy.scale.setScalar(r.sx);
+            dummy.updateMatrix();
+            ringMesh.setMatrixAt(i, dummy.matrix);
+          }
+          ringMesh.instanceMatrix.needsUpdate = true;
+
           renderer.render(scene, camera);
         };
         raf = requestAnimationFrame(animate);
@@ -220,8 +261,10 @@ export function BgNetwork() {
           cancelAnimationFrame(raf);
           window.removeEventListener("pointermove", onParallax);
           window.removeEventListener("resize", onResize);
-          geo.dispose();
-          mat.dispose();
+          prismGeo.dispose();
+          ringGeo.dispose();
+          pbrMat.dispose();
+          envMap.dispose();
           renderer.dispose();
           if (renderer.domElement.parentNode === host) {
             host.removeChild(renderer.domElement);

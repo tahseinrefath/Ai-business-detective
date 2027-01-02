@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Data, Layout } from "plotly.js";
 import { useAuth } from "@/components/AuthProvider";
 import { CountUp } from "@/components/CountUp";
+import { DatasetUploadModal } from "@/components/DatasetUploadModal";
+import { openDetectiveAssistant } from "@/components/DetectiveAssistant";
 import { PALETTE, PlotlyChart } from "@/components/PlotlyChart";
 import { RowEditorModal } from "@/components/RowEditorModal";
 import { Scene3D } from "@/components/Scene3D";
@@ -38,6 +40,7 @@ export default function DashboardPage() {
   const [liveSync, setLiveSync] = useState(true);
   const [lastSyncedAt, setLastSyncedAt] = useState<string>("");
   const [addRowOpen, setAddRowOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   const [prodMetric, setProdMetric] = useState<MetricKind>("profit");
   const [regMetric, setRegMetric] = useState<MetricKind>("profit");
@@ -396,12 +399,22 @@ export default function DashboardPage() {
               >
                 ↻ Sync
               </button>
+              <button type="button" className="btn ghost sm" onClick={() => setUploadOpen(true)}>
+                📂 Upload / Demo
+              </button>
               <button type="button" className="btn sm" onClick={() => setAddRowOpen(true)}>
                 + Add row
               </button>
               <Link className="btn ghost sm" href="/data">
                 ✎ Edit rows
               </Link>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => openDetectiveAssistant("Summarize my KPIs & health score")}
+              >
+                🕵️ Ask AI
+              </button>
             </>
           )}
           <a
@@ -420,10 +433,15 @@ export default function DashboardPage() {
         <div className="card empty">
           <div className="ico">🕵️</div>
           <h3>No dataset loaded</h3>
-          <p className="muted">Upload a file or open the demo case to see your dashboard.</p>
-          <Link className="btn" href="/">
-            Go to upload
-          </Link>
+          <p className="muted">Upload a file or open a demo case to auto-analyze your data on this dashboard.</p>
+          <div className="row" style={{ justifyContent: "center" }}>
+            <button type="button" className="btn" onClick={() => setUploadOpen(true)}>
+              📂 Upload or Load Demo
+            </button>
+            <Link className="btn ghost" href="/">
+              Go to home
+            </Link>
+          </div>
         </div>
       )}
 
@@ -762,6 +780,12 @@ export default function DashboardPage() {
           onSaved={() => void fetchDashboard(filtersRef.current, false)}
         />
       )}
+
+      <DatasetUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onUploaded={() => void fetchDashboard(DEFAULT_FILTERS, false)}
+      />
     </>
   );
 }

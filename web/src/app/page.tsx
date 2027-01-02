@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { CountUp } from "@/components/CountUp";
@@ -23,6 +24,7 @@ const MAPPING_FIELDS: [TargetField, string, boolean][] = [
 export default function HomePage() {
   const { authenticated, setActiveDataset } = useAuth();
   const { toast } = useToast();
+  const router = useRouter();
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const [dragOver, setDragOver] = useState(false);
@@ -41,6 +43,8 @@ export default function HomePage() {
       const r = await fn();
       setActiveDataset(r.dataset.id, r.dataset.filename);
       setSuccess(r);
+      toast(`Analyzed ${r.dataset.filename} — opening live dashboard`);
+      router.push("/dashboard");
     } catch (err) {
       if (err instanceof ApiError && err.data?.needs_mapping) {
         const md = err.data as unknown as UploadNeedsMappingError;

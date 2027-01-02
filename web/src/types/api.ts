@@ -278,6 +278,13 @@ export interface DataMutationResponse {
   dataset: DatasetMeta;
 }
 
+export interface AssistantResponse {
+  answer: string;
+  follow_ups: string[];
+  dataset?: { id: string; filename: string; row_count: number };
+  source: "analytics" | "llm" | "guide";
+}
+
 export interface PreviewResponse {
   rows: {
     _row_id?: number;

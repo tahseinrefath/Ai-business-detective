@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { openDetectiveAssistant } from "@/components/DetectiveAssistant";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch } from "@/lib/api";
 import type { UploadSuccessResponse } from "@/types/api";
@@ -40,6 +41,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
       { icon: "🗂️", label: "Data explorer", run: go("/data") },
       { icon: "📄", label: "Reports", run: go("/reports") },
       { icon: "👤", label: "My profile", run: go("/profile") },
+      { icon: "🕵️", label: "Ask AI Detective", run: () => openDetectiveAssistant() },
       {
         icon: "🔎",
         label: "Load the demo case",
