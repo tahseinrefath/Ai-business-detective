@@ -82,3 +82,52 @@ def test_mapping_without_profit_column_still_works(client):
     ds = ok.json["dataset"]["id"]
     assert client.get(f"/api/dashboard?dataset={ds}").status_code == 200
     assert client.post(f"/api/report/{ds}").status_code == 200       # report must not crash when margin is unknown
+
+
+def test_dynamic_row_crud_updates_dashboard(client):
+    ds = client.post("/api/sample", json={"kind": "clean"}).json["dataset"]["id"]
+    before = client.get(f"/api/dashboard?dataset={ds}").json
+    before_sales = before["kpis"]["total_sales"]
+    before_rows = before["meta"]["row_count"]
+
+    add = client.post("/api/data/rows", json={
+        "dataset": ds,
+        "order_date": "2026-11-12",
+        "product": "Webcam Pro",
+        "category": "Electronics",
+        "region": "West",
+        "quantity": 3,
+        "sales": 15000,
+        "profit": 4500,
+        "discount_pct": 5,
+    })
+    assert add.status_code == 200 and add.json["dataset"]["row_count"] == before_rows + 1
+
+    after_add = client.get(f"/api/dashboard?dataset={ds}").json
+    assert after_add["kpis"]["total_sales"] == before_sales + 15000
+    assert "Webcam Pro" in after_add["options"]["products"]
+
+    prev = client.get(f"/api/preview?dataset={ds}&q=webcam").json
+    assert len(prev["rows"]) == 1
+    row_id = prev["rows"][0]["_row_id"]
+
+    edit = client.put(f"/api/data/rows/{row_id}", json={
+        "dataset": ds,
+        "order_date": "2026-11-12",
+        "product": "Webcam Pro",
+        "category": "Electronics",
+        "region": "West",
+        "quantity": 4,
+        "sales": 20000,
+        "profit": 6000,
+        "discount_pct": 0,
+    })
+    assert edit.status_code == 200
+    after_edit = client.get(f"/api/dashboard?dataset={ds}").json
+    assert after_edit["kpis"]["total_sales"] == before_sales + 20000
+
+    dele = client.delete(f"/api/data/rows/{row_id}?dataset={ds}")
+    assert dele.status_code == 200
+    after_del = client.get(f"/api/dashboard?dataset={ds}").json
+    assert after_del["kpis"]["total_sales"] == before_sales
+    assert after_del["meta"]["row_count"] == before_rows

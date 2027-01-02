@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { RowEditorModal, type EditableRow } from "@/components/RowEditorModal";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch, getApiUrl } from "@/lib/api";
+import { notifyDataChanged, subscribeDataChanges } from "@/lib/dataSync";
 import { fmtInr } from "@/lib/format";
-import type { PreviewResponse } from "@/types/api";
+import type { DataMutationResponse, PreviewResponse } from "@/types/api";
 
 const COLS: [keyof PreviewResponse["rows"][number], string, boolean?][] = [
   ["order_date", "Date"],
@@ -29,6 +31,10 @@ export default function DataExplorerPage() {
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [data, setData] = useState<PreviewResponse | null>(null);
+
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingRow, setEditingRow] = useState<EditableRow | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -55,6 +61,33 @@ export default function DataExplorerPage() {
     void load();
   }, [authLoading, authenticated, datasetId, load]);
 
+  useEffect(() => {
+    if (!datasetId) return;
+    return subscribeDataChanges((ev) => {
+      if (ev.datasetId === datasetId) {
+        void load();
+      }
+    });
+  }, [datasetId, load]);
+
+  const handleDeleteRow = async (rowId?: number) => {
+    if (!datasetId || typeof rowId !== "number") return;
+    setDeletingId(rowId);
+    try {
+      await apiFetch<DataMutationResponse>(
+        `/api/data/rows/${rowId}?dataset=${encodeURIComponent(datasetId)}`,
+        { method: "DELETE" }
+      );
+      notifyDataChanged(datasetId, "delete");
+      toast("Row deleted — dashboard synced");
+      void load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not delete row.", true);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   if (authLoading) return <div className="card" style={{ marginTop: 32 }}>Loading…</div>;
 
   return (
@@ -64,14 +97,31 @@ export default function DataExplorerPage() {
           <h2>
             Data <span className="grad">explorer</span>
           </h2>
-          <p>Browse the cleaned data the analysis is built on.</p>
+          <p>Add, edit, or browse cleaned rows — every change syncs automatically to the dashboard.</p>
         </div>
-        <a
-          className="btn ghost sm"
-          href={datasetId ? getApiUrl(`/api/export/${datasetId}/clean.csv`) : "#"}
-        >
-          ⬇ Export cleaned CSV
-        </a>
+        <div className="row">
+          {datasetId && (
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => {
+                setEditingRow(null);
+                setEditorOpen(true);
+              }}
+            >
+              + Add row
+            </button>
+          )}
+          <Link className="btn ghost sm" href="/dashboard">
+            📊 View dashboard
+          </Link>
+          <a
+            className="btn ghost sm"
+            href={datasetId ? getApiUrl(`/api/export/${datasetId}/clean.csv`) : "#"}
+          >
+            ⬇ Export cleaned CSV
+          </a>
+        </div>
       </div>
 
       {!datasetId ? (
@@ -113,12 +163,13 @@ export default function DataExplorerPage() {
                       {sort === colKey ? (dir === "asc" ? " ▲" : " ▼") : ""}
                     </th>
                   ))}
+                  <th style={{ textAlign: "right" }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {data && data.rows.length ? (
                   data.rows.map((r, i) => (
-                    <tr key={i}>
+                    <tr key={r._row_id ?? i}>
                       {COLS.map(([colKey, , isNum]) => {
                         const v = r[colKey];
                         if (v == null) {
@@ -151,11 +202,36 @@ export default function DataExplorerPage() {
                           </td>
                         );
                       })}
+                      <td style={{ textAlign: "right" }}>
+                        <div className="row" style={{ justifyContent: "flex-end", gap: 6 }}>
+                          <button
+                            type="button"
+                            className="btn ghost sm"
+                            style={{ padding: "5px 10px" }}
+                            title="Edit row"
+                            onClick={() => {
+                              setEditingRow(r);
+                              setEditorOpen(true);
+                            }}
+                          >
+                            ✎ Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="x"
+                            title="Delete row"
+                            disabled={deletingId === r._row_id}
+                            onClick={() => void handleDeleteRow(r._row_id)}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={8} className="muted">
+                    <td colSpan={9} className="muted">
                       {data ? "No rows match." : "Loading…"}
                     </td>
                   </tr>
@@ -184,6 +260,16 @@ export default function DataExplorerPage() {
             </button>
           </div>
         </div>
+      )}
+
+      {datasetId && (
+        <RowEditorModal
+          open={editorOpen}
+          datasetId={datasetId}
+          initialRow={editingRow}
+          onClose={() => setEditorOpen(false)}
+          onSaved={() => void load()}
+        />
       )}
     </>
   );

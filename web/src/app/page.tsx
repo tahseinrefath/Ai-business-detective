@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { CountUp } from "@/components/CountUp";
+import { Scene3D } from "@/components/Scene3D";
 import { useToast } from "@/components/ToastProvider";
 import { ApiError, apiFetch } from "@/lib/api";
 import type { TargetField, UploadNeedsMappingError, UploadSuccessResponse } from "@/types/api";
@@ -361,6 +362,14 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      <section style={{ marginTop: 34 }}>
+        <Scene3D
+          title="3D Evidence Stage"
+          subtitle="Procedural octagonal plinth & CNC bezel · MSU channel-packed PBR · PCF shadow mapping · 160 GPU-instanced telemetry shards · Volumetric light · Filmic color grading"
+          height={330}
+        />
+      </section>
 
       <h2 className="sec reveal">
         Everything an analyst does by hand — <span className="grad">automated</span>

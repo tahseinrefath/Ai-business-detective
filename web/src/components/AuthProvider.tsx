@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { apiFetch, setCsrfToken } from "@/lib/api";
+import { notifyDataChanged } from "@/lib/dataSync";
 import type { GamifyStats, SessionResponse, UserProfile } from "@/types/api";
 
 interface AuthContextValue {
@@ -84,6 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(`${key}_name`, filename);
       setDatasetId(id);
       setDatasetName(filename);
+      notifyDataChanged(id, "upload");
     },
     [user]
   );

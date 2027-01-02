@@ -76,6 +76,18 @@ class NoteCreateRequest(BaseModel):
     text: str = ""
 
 
+class DataRowRequest(BaseModel):
+    dataset: str = ""
+    order_date: str = ""
+    product: str = ""
+    category: str = "Unknown"
+    region: str = "Unknown"
+    quantity: Any = 1
+    sales: Any = None
+    profit: Any = None
+    discount_pct: Any = 0
+
+
 class WhatIfRequest(BaseModel):
     dataset: str = ""
     segment: str = ""

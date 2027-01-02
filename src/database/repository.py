@@ -50,6 +50,24 @@ class Repository:
         self.get_meta(ds_id, owner)                       # ownership check
         return pd.read_pickle(self.dir / f"{ds_id}.pkl")
 
+    def update_dataset(self, ds_id: str, owner: int, df: pd.DataFrame) -> dict:
+        """Persist edited/added/removed rows and refresh dataset metadata."""
+        meta = self.get_meta(ds_id, owner)
+        updated = df.sort_values("order_date").reset_index(drop=True).copy()
+        updated["month"] = updated["order_date"].dt.to_period("M").astype(str)
+        updated.to_pickle(self.dir / f"{ds_id}.pkl")
+        meta["row_count"] = int(len(updated))
+        q = dict(meta.get("quality") or {})
+        q["rows_out"] = int(len(updated))
+        q["date_range"] = (
+            [str(updated["order_date"].min().date()), str(updated["order_date"].max().date())]
+            if len(updated)
+            else []
+        )
+        meta["quality"] = q
+        self._write_meta(meta)
+        return meta
+
     def list_datasets(self, owner: int) -> list[dict]:
         metas = []
         for p in self.dir.glob("*.json"):

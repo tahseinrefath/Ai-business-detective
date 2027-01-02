@@ -261,8 +261,26 @@ export interface NoteItem {
   created_at: string;
 }
 
+export interface DataRowPayload {
+  dataset: string;
+  order_date: string;
+  product: string;
+  category: string;
+  region: string;
+  quantity: number | null;
+  sales: number;
+  profit: number | null;
+  discount_pct: number | null;
+}
+
+export interface DataMutationResponse {
+  ok: boolean;
+  dataset: DatasetMeta;
+}
+
 export interface PreviewResponse {
   rows: {
+    _row_id?: number;
     order_date: string;
     product: string;
     category: string;

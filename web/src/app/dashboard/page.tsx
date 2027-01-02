@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Data, Layout } from "plotly.js";
 import { useAuth } from "@/components/AuthProvider";
 import { CountUp } from "@/components/CountUp";
 import { PALETTE, PlotlyChart } from "@/components/PlotlyChart";
+import { RowEditorModal } from "@/components/RowEditorModal";
+import { Scene3D } from "@/components/Scene3D";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch, getApiUrl } from "@/lib/api";
+import { subscribeDataChanges } from "@/lib/dataSync";
 import { fmtInr, pctf } from "@/lib/format";
 import type { DashboardResponse, FilterOptions, GroupRow, MetricKind } from "@/types/api";
 
@@ -27,18 +30,26 @@ export default function DashboardPage() {
   const { toast } = useToast();
 
   const [filters, setFilters] = useState<FiltersState>(DEFAULT_FILTERS);
+  const filtersRef = useRef<FiltersState>(DEFAULT_FILTERS);
   const [options, setOptions] = useState<FilterOptions | null>(null);
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [emptyState, setEmptyState] = useState(false);
+  const [liveSync, setLiveSync] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>("");
+  const [addRowOpen, setAddRowOpen] = useState(false);
 
   const [prodMetric, setProdMetric] = useState<MetricKind>("profit");
   const [regMetric, setRegMetric] = useState<MetricKind>("profit");
 
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
+
   const fetchDashboard = useCallback(
-    async (f: FiltersState, isInitial: boolean) => {
+    async (f: FiltersState, isInitial: boolean, silent = false) => {
       if (!datasetId) return;
-      setLoading(true);
+      if (!silent) setLoading(true);
       try {
         const params = new URLSearchParams({ dataset: datasetId });
         (Object.entries(f) as [keyof FiltersState, string][]).forEach(([k, v]) => {
@@ -46,13 +57,16 @@ export default function DashboardPage() {
         });
         const res = await apiFetch<DashboardResponse>(`/api/dashboard?${params.toString()}`);
         setData(res);
+        setOptions(res.options);
         setEmptyState(false);
-        if (isInitial) setOptions(res.options);
+        setLastSyncedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
       } catch (err) {
         if (isInitial) setEmptyState(true);
-        toast(err instanceof Error ? err.message : "Failed to load dashboard.", true);
+        if (!silent) {
+          toast(err instanceof Error ? err.message : "Failed to load dashboard.", true);
+        }
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     },
     [datasetId, toast]
@@ -66,17 +80,53 @@ export default function DashboardPage() {
       return;
     }
     setFilters(DEFAULT_FILTERS);
+    filtersRef.current = DEFAULT_FILTERS;
     void fetchDashboard(DEFAULT_FILTERS, true);
   }, [authLoading, authenticated, datasetId, fetchDashboard]);
+
+  // Automatic real-time sync across tabs, row CRUD, and focus changes
+  useEffect(() => {
+    if (!datasetId) return;
+    const unsub = subscribeDataChanges((ev) => {
+      if (ev.datasetId === datasetId) {
+        void fetchDashboard(filtersRef.current, false, true);
+      }
+    });
+
+    const onFocusOrVis = () => {
+      if (!document.hidden && liveSync) {
+        void fetchDashboard(filtersRef.current, false, true);
+      }
+    };
+    window.addEventListener("focus", onFocusOrVis);
+    document.addEventListener("visibilitychange", onFocusOrVis);
+
+    const timer = liveSync
+      ? window.setInterval(() => {
+          if (!document.hidden) {
+            void fetchDashboard(filtersRef.current, false, true);
+          }
+        }, 15000)
+      : undefined;
+
+    return () => {
+      unsub();
+      window.removeEventListener("focus", onFocusOrVis);
+      document.removeEventListener("visibilitychange", onFocusOrVis);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [datasetId, liveSync, fetchDashboard]);
 
   const updateFilter = (key: keyof FiltersState, value: string) => {
     const next = { ...filters, [key]: value };
     setFilters(next);
+    filtersRef.current = next;
     void fetchDashboard(next, false);
   };
 
   const resetFilters = () => {
     setFilters(DEFAULT_FILTERS);
+    filtersRef.current = DEFAULT_FILTERS;
     void fetchDashboard(DEFAULT_FILTERS, false);
   };
 
@@ -227,6 +277,48 @@ export default function DashboardPage() {
     };
   }, [data]);
 
+  const bubbleChart = useMemo<{ data: Data[]; layout: Partial<Layout> } | null>(() => {
+    if (!data || !data.products.length) return null;
+    const prods = data.products;
+    const maxOrders = Math.max(...prods.map((p) => p.orders), 1);
+    return {
+      data: [
+        {
+          x: prods.map((p) => p.sales),
+          y: prods.map((p) => p.margin),
+          text: prods.map((p) => p.name),
+          mode: "text+markers",
+          type: "scatter",
+          textposition: "top center",
+          textfont: { size: 11, color: PALETTE.silverHi },
+          marker: {
+            size: prods.map((p) => Math.max(14, (p.orders / maxOrders) * 44)),
+            color: prods.map((p) => (p.profit >= 0 ? PALETTE.silver : PALETTE.crimson)),
+            line: { color: PALETTE.crimson, width: 1.5 },
+            opacity: 0.85,
+          },
+          customdata: prods.map((p) => [p.profit, p.orders]),
+          hovertemplate:
+            "<b>%{text}</b><br>Sales ₹%{x:,.0f}<br>Margin %{y:.1f}%<br>Profit ₹%{customdata[0]:,.0f} · %{customdata[1]} orders<extra></extra>",
+        },
+      ],
+      layout: {
+        xaxis: { title: { text: "Sales volume (₹)" } },
+        yaxis: { title: { text: "Profit margin %" }, ticksuffix: "%" },
+        margin: { t: 24, r: 24, b: 48, l: 58 },
+      },
+    };
+  }, [data]);
+
+  const stageBars = useMemo(() => {
+    if (!data) return undefined;
+    return data.products.slice(0, 6).map((p) => ({
+      name: p.name,
+      value: p.profit,
+      positive: p.profit >= 0,
+    }));
+  }, [data]);
+
   if (authLoading || (!authenticated && !emptyState)) {
     return <div className="card" style={{ marginTop: 32 }}>Loading…</div>;
   }
@@ -276,7 +368,7 @@ export default function DashboardPage() {
           </h2>
           <p>
             {data
-              ? `${data.meta.filename} · ${data.meta.quality.date_range.join(" → ")}`
+              ? `${data.meta.filename} · ${data.meta.quality.date_range.join(" → ")}${lastSyncedAt ? ` · synced ${lastSyncedAt}` : ""}`
               : emptyState
                 ? "Nothing loaded yet"
                 : loading
@@ -285,14 +377,41 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="row">
+          {datasetId && (
+            <>
+              <button
+                type="button"
+                className={`chip${liveSync ? " on" : ""}`}
+                style={liveSync ? { borderColor: "var(--crimson)", color: "var(--ink)" } : undefined}
+                onClick={() => setLiveSync((s) => !s)}
+                title="Automatically refresh dashboard when rows change"
+              >
+                {liveSync ? "● Live sync: ON" : "○ Live sync: OFF"}
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => void fetchDashboard(filtersRef.current, false)}
+                disabled={loading}
+              >
+                ↻ Sync
+              </button>
+              <button type="button" className="btn sm" onClick={() => setAddRowOpen(true)}>
+                + Add row
+              </button>
+              <Link className="btn ghost sm" href="/data">
+                ✎ Edit rows
+              </Link>
+            </>
+          )}
           <a
             className="btn ghost sm"
             href={datasetId ? getApiUrl(`/api/export/${datasetId}/clean.csv`) : "#"}
           >
-            ⬇ Export cleaned CSV
+            ⬇ Export CSV
           </a>
-          <Link className="btn sm" href="/investigation">
-            🔍 Investigate changes
+          <Link className="btn ghost sm" href="/investigation">
+            🔍 Investigate
           </Link>
         </div>
       </div>
@@ -471,6 +590,15 @@ export default function DashboardPage() {
             ))}
           </div>
 
+          <div style={{ marginTop: 18 }}>
+            <Scene3D
+              bars={stageBars}
+              title="3D Live Product Performance Stage"
+              subtitle="Drag to orbit · Procedural pillars synced dynamically to live profit data (MSU PBR · PCF shadows · GPU instancing · Volumetric beams)"
+              height={340}
+            />
+          </div>
+
           <div className="grid g2" style={{ marginTop: 18 }}>
             <div className="card chart">
               <h4>Monthly sales, profit &amp; margin</h4>
@@ -541,6 +669,14 @@ export default function DashboardPage() {
               <div className="hint">Hover a slice for exact figures.</div>
               {catChart && <PlotlyChart data={catChart.data} layout={catChart.layout} />}
             </div>
+
+            {bubbleChart && (
+              <div className="card chart">
+                <h4>Product sales vs margin matrix</h4>
+                <div className="hint">Bubble size reflects order count; crimson bubbles show negative profit.</div>
+                <PlotlyChart data={bubbleChart.data} layout={bubbleChart.layout} />
+              </div>
+            )}
 
             {discChart && (
               <div className="card chart">
@@ -615,6 +751,16 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {datasetId && (
+        <RowEditorModal
+          open={addRowOpen}
+          datasetId={datasetId}
+          initialRow={null}
+          onClose={() => setAddRowOpen(false)}
+          onSaved={() => void fetchDashboard(filtersRef.current, false)}
+        />
       )}
     </>
   );

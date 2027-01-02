@@ -25,11 +25,29 @@ const jetbrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://ai-business-detective.tahseinrifath.workers.dev"
+  ),
   title: "AI Business Detective — find what moved your numbers",
   description:
-    "Upload sales data and find out which products and regions drove a change, with evidence-based explanations.",
+    "Upload sales data and find out which products and regions drove a change, with evidence-based explanations and a live WebGL2 3D analytics stage.",
   icons: {
-    icon: "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23050507%22/><circle cx=%2227%22 cy=%2227%22 r=%2216%22 fill=%22none%22 stroke=%22%23c9cdd3%22 stroke-width=%226%22/><path d=%22M40 40l16 16%22 stroke=%22%23ff1a40%22 stroke-width=%227%22 stroke-linecap=%22round%22/></svg>",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+  },
+  openGraph: {
+    title: "AI Business Detective — Evidence-First Analytics & 3D Stage",
+    description:
+      "Live dynamic business dashboard, 8+ Plotly charts, row-level CRUD sync, and a Three.js WebGL2 PBR 3D stage.",
+    images: [{ url: "/og-image.jpg", width: 1600, height: 900, alt: "AI Business Detective Showcase" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AI Business Detective — Evidence-First Analytics & 3D Stage",
+    description:
+      "Live dynamic business dashboard, 8+ Plotly charts, row-level CRUD sync, and a Three.js WebGL2 PBR 3D stage.",
+    images: ["/og-image.jpg"],
   },
 };
 
