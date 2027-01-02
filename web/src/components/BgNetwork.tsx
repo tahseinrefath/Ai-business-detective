@@ -1,23 +1,71 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import * as THREE from "three";
+
+const TILT_SELECTOR = ".card, .kpi, .feat, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
 
 export function BgNetwork() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    // Card pointer spotlight
+    // 1. Global 3D pointer tilt & dynamic specular spotlight across all cards
+    let activeCard: HTMLElement | null = null;
+    let tiltRaf = 0;
+
+    const resetCard = (el: HTMLElement | null) => {
+      if (!el) return;
+      el.style.setProperty("--rx", "0deg");
+      el.style.setProperty("--ry", "0deg");
+      el.style.setProperty("--tz", "0px");
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
-      const card = target?.closest?.(".card") as HTMLElement | null;
+      const card = target?.closest?.(TILT_SELECTOR) as HTMLElement | null;
+      if (activeCard && activeCard !== card) {
+        resetCard(activeCard);
+      }
+      activeCard = card;
       if (!card) return;
-      const r = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      card.style.setProperty("--my", `${e.clientY - r.top}px`);
-    };
-    document.addEventListener("pointermove", onPointerMove);
 
-    // IntersectionObserver for .reveal elements
+      const x = e.clientX;
+      const y = e.clientY;
+      if (tiltRaf) cancelAnimationFrame(tiltRaf);
+      tiltRaf = requestAnimationFrame(() => {
+        const r = card.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const px = x - r.left;
+        const py = y - r.top;
+        card.style.setProperty("--mx", `${px.toFixed(1)}px`);
+        card.style.setProperty("--my", `${py.toFixed(1)}px`);
+
+        // Keep Plotly interactive charts flat so tooltip coordinates remain exact
+        if (card.classList.contains("chart") || card.closest(".chart")) {
+          card.style.setProperty("--rx", "0deg");
+          card.style.setProperty("--ry", "0deg");
+          return;
+        }
+
+        const nx = (px / r.width - 0.5) * 2;
+        const ny = (py / r.height - 0.5) * 2;
+        const rx = THREE.MathUtils.clamp(-ny * 4.2, -5, 5);
+        const ry = THREE.MathUtils.clamp(nx * 4.2, -5, 5);
+        card.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+        card.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+        card.style.setProperty("--tz", "10px");
+      });
+    };
+
+    const onPointerLeaveWindow = () => {
+      resetCard(activeCard);
+      activeCard = null;
+    };
+
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("blur", onPointerLeaveWindow);
+
+    // 2. IntersectionObserver for 3D scroll reveals
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -27,14 +75,14 @@ export function BgNetwork() {
           }
         });
       },
-      { threshold: 0.12 }
+      { threshold: 0.1 }
     );
     const observeReveals = () => {
       document.querySelectorAll(".reveal:not(.in)").forEach((el) => io.observe(el));
     };
     observeReveals();
 
-    // Monochrome emoji selector (\uFE0E)
+    // 3. Monochrome emoji preservation (\uFE0E)
     const HAS = /\p{Extended_Pictographic}/u;
     const FIX = /(\p{Extended_Pictographic})(?:\uFE0F|(?!\uFE0E))/gu;
     const skip = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT"]);
@@ -59,80 +107,140 @@ export function BgNetwork() {
     mo.observe(document.body, { childList: true, subtree: true });
     mono(document.body);
 
-    // Animated particle canvas
-    const cv = canvasRef.current;
-    let raf = 0;
-    let cleanupCanvas: (() => void) | null = null;
-    if (cv && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const ctx = cv.getContext("2d");
-      if (ctx) {
-        let dots: { x: number; y: number; vx: number; vy: number }[] = [];
-        const resize = () => {
-          const r = Math.min(window.devicePixelRatio || 1, 1.5);
-          cv.width = window.innerWidth * r;
-          cv.height = window.innerHeight * r;
-          ctx.setTransform(r, 0, 0, r, 0, 0);
-          dots = Array.from({ length: Math.round(Math.min(70, window.innerWidth / 22)) }, () => ({
-            x: Math.random() * window.innerWidth,
-            y: Math.random() * window.innerHeight,
-            vx: (Math.random() - 0.5) * 0.25,
-            vy: (Math.random() - 0.5) * 0.25,
-          }));
+    // 4. Site-wide GPU-Instanced Three.js 3D Ambient Depth Backdrop
+    const host = hostRef.current;
+    let cleanup3d: (() => void) | null = null;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (host && !reducedMotion) {
+      try {
+        const renderer = new THREE.WebGLRenderer({
+          antialias: false,
+          alpha: true,
+          powerPreference: "low-power",
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        host.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2("#050507", 0.052);
+
+        const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.5, 45);
+        camera.position.set(0, 1.2, 10.5);
+
+        const hemi = new THREE.HemisphereLight("#c9cdd3", "#050507", 0.7);
+        const rim = new THREE.DirectionalLight("#ff1a40", 1.8);
+        rim.position.set(6, 5, 4);
+        const fill = new THREE.DirectionalLight("#c9cdd3", 1.1);
+        fill.position.set(-6, -3, 6);
+        scene.add(hemi, rim, fill);
+
+        // Deep 3D floor grid plane
+        const grid = new THREE.GridHelper(44, 34, "#4d525a", "#15151c");
+        grid.position.set(0, -4.5, -6);
+        scene.add(grid);
+
+        // 140 GPU-instanced 3D polyhedra in 1 draw call
+        const COUNT = 140;
+        const geo = new THREE.OctahedronGeometry(0.18, 0);
+        const mat = new THREE.MeshStandardMaterial({
+          color: "#ffffff",
+          metalness: 0.82,
+          roughness: 0.28,
+        });
+        const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+        const nodes = Array.from({ length: COUNT }, (_, i) => ({
+          x: ((i * 73) % 280) / 10 - 14,
+          y: ((i * 41) % 160) / 10 - 8,
+          z: -((i * 29) % 180) / 10,
+          sx: 0.45 + ((i * 17) % 10) * 0.09,
+          speed: 0.14 + ((i * 13) % 9) * 0.03,
+          phase: i * 0.47,
+        }));
+
+        const silver = new THREE.Color("#c9cdd3");
+        const dim = new THREE.Color("#4d525a");
+        const crimson = new THREE.Color("#ff1a40");
+        for (let i = 0; i < COUNT; i++) {
+          mesh.setColorAt(i, i % 5 === 0 ? crimson : i % 2 === 0 ? silver : dim);
+        }
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        scene.add(mesh);
+
+        let targetCamX = 0;
+        let targetCamY = 1.2;
+        const onParallax = (e: PointerEvent) => {
+          targetCamX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 1.4;
+          targetCamY = 1.2 - (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.8;
         };
-        const frame = () => {
-          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-          const c1 = getComputedStyle(document.documentElement).getPropertyValue("--a1").trim() || "#c9cdd3";
-          ctx.fillStyle = c1;
-          ctx.strokeStyle = c1;
-          for (const d of dots) {
-            d.x += d.vx;
-            d.y += d.vy;
-            if (d.x < 0 || d.x > window.innerWidth) d.vx *= -1;
-            if (d.y < 0 || d.y > window.innerHeight) d.vy *= -1;
-            ctx.globalAlpha = 0.55;
-            ctx.beginPath();
-            ctx.arc(d.x, d.y, 1.4, 0, Math.PI * 2);
-            ctx.fill();
+        window.addEventListener("pointermove", onParallax, { passive: true });
+
+        const onResize = () => {
+          camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        };
+        window.addEventListener("resize", onResize);
+
+        const dummy = new THREE.Object3D();
+        let raf = 0;
+        const animate = (now: number) => {
+          raf = requestAnimationFrame(animate);
+          if (document.hidden) return;
+          const t = now * 0.0005;
+          camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.04);
+          camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.04);
+          camera.lookAt(0, 0, -4);
+
+          grid.position.z = -6 + ((t * 1.6) % 1.3);
+
+          for (let i = 0; i < COUNT; i++) {
+            const n = nodes[i];
+            dummy.position.set(
+              n.x + Math.sin(t * n.speed + n.phase) * 0.45,
+              n.y + Math.cos(t * n.speed * 0.8 + n.phase) * 0.35,
+              n.z
+            );
+            dummy.rotation.set(t * n.speed + n.phase, t * 0.7 + n.phase, 0);
+            dummy.scale.setScalar(n.sx);
+            dummy.updateMatrix();
+            mesh.setMatrixAt(i, dummy.matrix);
           }
-          for (let i = 0; i < dots.length; i++) {
-            for (let j = i + 1; j < dots.length; j++) {
-              const dx = dots[i].x - dots[j].x;
-              const dy = dots[i].y - dots[j].y;
-              const dist = dx * dx + dy * dy;
-              if (dist < 14000) {
-                ctx.globalAlpha = (1 - dist / 14000) * 0.22;
-                ctx.beginPath();
-                ctx.moveTo(dots[i].x, dots[i].y);
-                ctx.lineTo(dots[j].x, dots[j].y);
-                ctx.stroke();
-              }
-            }
-          }
-          raf = requestAnimationFrame(frame);
+          mesh.instanceMatrix.needsUpdate = true;
+          renderer.render(scene, camera);
         };
-        const onVis = () => {
-          if (document.hidden) cancelAnimationFrame(raf);
-          else raf = requestAnimationFrame(frame);
-        };
-        resize();
-        raf = requestAnimationFrame(frame);
-        window.addEventListener("resize", resize);
-        document.addEventListener("visibilitychange", onVis);
-        cleanupCanvas = () => {
+        raf = requestAnimationFrame(animate);
+
+        cleanup3d = () => {
           cancelAnimationFrame(raf);
-          window.removeEventListener("resize", resize);
-          document.removeEventListener("visibilitychange", onVis);
+          window.removeEventListener("pointermove", onParallax);
+          window.removeEventListener("resize", onResize);
+          geo.dispose();
+          mat.dispose();
+          renderer.dispose();
+          if (renderer.domElement.parentNode === host) {
+            host.removeChild(renderer.domElement);
+          }
         };
+      } catch {
+        // Gracefully fall back if WebGL context is unavailable
       }
     }
 
     return () => {
+      if (tiltRaf) cancelAnimationFrame(tiltRaf);
       document.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("blur", onPointerLeaveWindow);
       io.disconnect();
       mo.disconnect();
-      cleanupCanvas?.();
+      cleanup3d?.();
     };
   }, []);
 
-  return <canvas ref={canvasRef} id="bgnet" aria-hidden="true" />;
+  return <div ref={hostRef} id="bgnet" aria-hidden="true" />;
 }

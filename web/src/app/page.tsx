@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { CountUp } from "@/components/CountUp";
+import { openPortfolioAssistant } from "@/components/PortfolioAssistant";
+import { PortfolioSections } from "@/components/PortfolioSections";
 import { Scene3D } from "@/components/Scene3D";
 import { useToast } from "@/components/ToastProvider";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -126,6 +128,13 @@ export default function HomePage() {
                 </Link>
               </>
             )}
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => openPortfolioAssistant()}
+            >
+              🤖 Ask AI Assistant
+            </button>
           </div>
           <div className="stats">
             <div className="card">
@@ -520,6 +529,8 @@ export default function HomePage() {
           <p>It extends the monthly trend in a straight line. It is a rough guide, not a prediction.</p>
         </details>
       </div>
+
+      <PortfolioSections />
 
       <section className="card glow cta reveal">
         <h2>

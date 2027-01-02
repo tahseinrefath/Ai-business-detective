@@ -7,13 +7,21 @@ import { useAuth } from "@/components/AuthProvider";
 import { getApiUrl } from "@/lib/api";
 import { initialsOf } from "@/lib/format";
 
-const NAV_ITEMS = [
+const AUTH_NAV_ITEMS = [
   { href: "/", label: "Home", match: "/" },
   { href: "/dashboard", label: "Dashboard", match: "/dashboard" },
   { href: "/investigation", label: "Investigate", match: "/investigation" },
   { href: "/lab", label: "Lab", match: "/lab" },
   { href: "/data", label: "Data", match: "/data" },
   { href: "/reports", label: "Reports", match: "/reports" },
+];
+
+const PUBLIC_NAV_ITEMS = [
+  { href: "/#about", label: "About" },
+  { href: "/#skills", label: "Skills" },
+  { href: "/#projects", label: "Projects" },
+  { href: "/#services", label: "Services" },
+  { href: "/#contact", label: "Contact" },
 ];
 
 export function Navbar({ onOpenPalette }: { onOpenPalette: () => void }) {
@@ -64,21 +72,25 @@ export function Navbar({ onOpenPalette }: { onOpenPalette: () => void }) {
           </span>
         </Link>
 
-        {authenticated && (
-          <div className="links">
-            {NAV_ITEMS.map((item) => {
-              const active =
-                item.match === "/"
-                  ? pathname === "/"
-                  : pathname === item.match || pathname.startsWith(`${item.match}/`);
-              return (
-                <Link key={item.href} href={item.href} className={active ? "on" : undefined}>
+        <div className="links">
+          {authenticated
+            ? AUTH_NAV_ITEMS.map((item) => {
+                const active =
+                  item.match === "/"
+                    ? pathname === "/"
+                    : pathname === item.match || pathname.startsWith(`${item.match}/`);
+                return (
+                  <Link key={item.href} href={item.href} className={active ? "on" : undefined}>
+                    {item.label}
+                  </Link>
+                );
+              })
+            : PUBLIC_NAV_ITEMS.map((item) => (
+                <Link key={item.href} href={item.href}>
                   {item.label}
                 </Link>
-              );
-            })}
-          </div>
-        )}
+              ))}
+        </div>
 
         {authenticated && (
           <div className="badge-ds" id="dsBadge">

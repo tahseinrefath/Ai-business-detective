@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { openPortfolioAssistant } from "@/components/PortfolioAssistant";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch } from "@/lib/api";
 import type { UploadSuccessResponse } from "@/types/api";
@@ -23,8 +24,17 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
   const actions: PaletteAction[] = useMemo(() => {
     const go = (url: string) => () => router.push(url);
+    const portfolio: PaletteAction[] = [
+      { icon: "🤖", label: "Ask AI Assistant", run: () => openPortfolioAssistant() },
+      { icon: "👤", label: "About & Experience", run: go("/#about") },
+      { icon: "⚙️", label: "Technical Skills", run: go("/#skills") },
+      { icon: "🧩", label: "Featured Projects", run: go("/#projects") },
+      { icon: "💼", label: "Services", run: go("/#services") },
+      { icon: "📬", label: "Contact", run: go("/#contact") },
+    ];
     if (!authenticated) {
       return [
+        ...portfolio,
         { icon: "🔑", label: "Sign in", run: go("/login") },
         { icon: "✨", label: "Create account", run: go("/register") },
       ];
@@ -37,6 +47,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
       { icon: "🗂️", label: "Data explorer", run: go("/data") },
       { icon: "📄", label: "Reports", run: go("/reports") },
       { icon: "👤", label: "My profile", run: go("/profile") },
+      ...portfolio,
       {
         icon: "🔎",
         label: "Load the demo case",
