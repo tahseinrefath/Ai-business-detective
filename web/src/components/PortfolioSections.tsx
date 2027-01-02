@@ -139,6 +139,24 @@ export function PortfolioSections() {
         <div className="grid g3">
           {CREATOR_PROFILE.projects.map((proj) => (
             <article className="card glow hover reveal" key={proj.id} style={{ display: "flex", flexDirection: "column" }}>
+              <div
+                style={{
+                  borderRadius: 12,
+                  overflow: "hidden",
+                  border: "1px solid var(--line)",
+                  marginBottom: 14,
+                  transform: "translateZ(14px)",
+                  aspectRatio: "16 / 9",
+                  background: "var(--obsidian2)",
+                }}
+              >
+                <img
+                  src={proj.image}
+                  alt={`${proj.title} preview`}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  loading="lazy"
+                />
+              </div>
               <div className="between" style={{ marginBottom: 8 }}>
                 <span className="tag medium">{proj.badge}</span>
               </div>

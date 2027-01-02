@@ -5,6 +5,7 @@ export interface PortfolioProject {
   summary: string;
   highlights: string[];
   stack: string[];
+  image: string;
   liveUrl?: string;
   repoUrl?: string;
   badge: string;
@@ -118,6 +119,7 @@ export const CREATOR_PROFILE = {
         "Real-time row add/edit/delete synced across tabs",
       ],
       stack: ["Next.js 15", "Three.js", "FastAPI", "Python", "TypeScript", "Pandas", "Cloudflare Workers"],
+      image: "/projects/ai-business-detective.jpg",
       liveUrl: "https://ai-business-detective.tahseinrifath.workers.dev",
       repoUrl: "https://github.com/tahseinrefath/Ai-business-detective",
     },
@@ -134,6 +136,7 @@ export const CREATOR_PROFILE = {
         "Searchable item categorization",
       ],
       stack: ["Web App", "Database", "UI/UX"],
+      image: "/projects/digital-lost-found.jpg",
       repoUrl: "https://github.com/tahseinrefath",
     },
     {
@@ -149,6 +152,7 @@ export const CREATOR_PROFILE = {
         "Clean high-contrast component system",
       ],
       stack: ["Frontend", "Interactive UI", "Responsive Design"],
+      image: "/projects/restaurant-ordering.jpg",
       repoUrl: "https://github.com/tahseinrefath",
     },
   ] satisfies PortfolioProject[],
