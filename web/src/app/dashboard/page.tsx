@@ -202,7 +202,7 @@ export default function DashboardPage() {
           cliponaxis: false,
         },
       ],
-      layout: { yaxis: { autorange: "reversed" }, margin: { t: 10, r: 96, b: 30, l: 96 } },
+      layout: { yaxis: { autorange: "reversed", automargin: true }, margin: { t: 10, r: 64, b: 30, l: 10 } },
     };
   };
 
@@ -613,7 +613,6 @@ export default function DashboardPage() {
               bars={stageBars}
               title="3D Live Product Performance Stage"
               subtitle="Drag to orbit · Procedural pillars synced dynamically to live profit data (MSU PBR · PCF shadows · GPU instancing · Volumetric beams)"
-              height={340}
             />
           </div>
 
@@ -740,7 +739,7 @@ export default function DashboardPage() {
 
           <div className="card" style={{ marginTop: 18 }}>
             <div className="between" style={{ alignItems: "flex-start", gap: 24 }}>
-              <div style={{ flex: 1, minWidth: 260 }}>
+              <div style={{ flex: "1 1 220px", minWidth: 0 }}>
                 <h4 style={{ margin: "0 0 4px", fontSize: 17 }}>🧹 Data quality report</h4>
                 <div className="muted">
                   {data.meta.quality.rows_in} rows in → {data.meta.quality.rows_out} analysed (

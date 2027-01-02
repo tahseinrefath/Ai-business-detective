@@ -332,7 +332,6 @@ export default function HomePage() {
         <Scene3D
           title="3D Evidence Stage"
           subtitle="Procedural octagonal plinth & CNC bezel · MSU channel-packed PBR · PCF shadow mapping · 160 GPU-instanced telemetry shards · Volumetric light · Filmic color grading"
-          height={330}
         />
       </section>
 

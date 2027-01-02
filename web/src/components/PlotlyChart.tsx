@@ -40,15 +40,32 @@ export function PlotlyChart({ data, layout = {}, className, style }: PlotlyChart
       if (!active || !elRef.current) return;
       const Plotly = mod.default ?? mod;
 
+      const isNarrow = window.innerWidth < 560;
+      const isTV = window.innerWidth >= 2200;
+
       const mergedLayout: Partial<Layout> = {
         autosize: true,
         paper_bgcolor: "rgba(0,0,0,0)",
         plot_bgcolor: "rgba(0,0,0,0)",
-        font: { color: PALETTE.silverHi, family: "Inter, system-ui, sans-serif", size: 12 },
-        margin: { t: 14, r: 16, b: 40, l: 62 },
-        xaxis: { gridcolor: "rgba(201,205,211,.15)", zerolinecolor: "rgba(201,205,211,.15)" },
-        yaxis: { gridcolor: "rgba(201,205,211,.15)", zerolinecolor: "rgba(201,205,211,.15)" },
-        legend: { orientation: "h", y: 1.16 },
+        font: {
+          color: PALETTE.silverHi,
+          family: "Inter, system-ui, sans-serif",
+          size: isNarrow ? 10.5 : isTV ? 14 : 12,
+        },
+        margin: isNarrow
+          ? { t: 12, r: 10, b: 34, l: 44 }
+          : { t: 14, r: 16, b: 40, l: 62 },
+        xaxis: {
+          automargin: true,
+          gridcolor: "rgba(201,205,211,.15)",
+          zerolinecolor: "rgba(201,205,211,.15)",
+        },
+        yaxis: {
+          automargin: true,
+          gridcolor: "rgba(201,205,211,.15)",
+          zerolinecolor: "rgba(201,205,211,.15)",
+        },
+        legend: { orientation: "h", y: isNarrow ? 1.22 : 1.16 },
         hoverlabel: { bgcolor: PALETTE.obsidian2, font: { color: PALETTE.silverHi } },
         ...layout,
       };
@@ -70,5 +87,11 @@ export function PlotlyChart({ data, layout = {}, className, style }: PlotlyChart
     };
   }, [data, layout]);
 
-  return <div ref={elRef} className={className} style={{ width: "100%", minHeight: 280, ...style }} />;
+  return (
+    <div
+      ref={elRef}
+      className={className ? `plotly-host ${className}` : "plotly-host"}
+      style={{ width: "100%", ...style }}
+    />
+  );
 }

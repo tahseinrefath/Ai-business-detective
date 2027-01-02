@@ -138,7 +138,7 @@ export default function DataExplorerPage() {
             <input
               type="text"
               placeholder="🔎 Search product, category or region…"
-              style={{ minWidth: 300 }}
+              style={{ width: "min(100%, 360px)", minWidth: 0, flex: "1 1 220px" }}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />

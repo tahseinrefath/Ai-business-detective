@@ -97,8 +97,10 @@ export function Scene3D({
     }
 
     const dprCap = quality === "ultra" ? 1.75 : 1.0;
+    const initW = Math.max(host.clientWidth, 260);
+    const initH = Math.max(host.clientHeight || height || 320, 200);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
-    renderer.setSize(host.clientWidth || 640, height);
+    renderer.setSize(initW, initH);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -111,7 +113,7 @@ export function Scene3D({
 
     const camera = new THREE.PerspectiveCamera(
       40,
-      (host.clientWidth || 640) / height,
+      initW / initH,
       0.1,
       40
     );
@@ -245,13 +247,12 @@ export function Scene3D({
     scene.add(instancedShards);
 
     // Post-processing pipeline: Render -> UnrealBloom -> Filmic Color Grading -> OutputPass
-    const width = host.clientWidth || 640;
     const composer = new EffectComposer(renderer);
     const renderPass = new RenderPass(scene, camera);
     composer.addPass(renderPass);
 
     const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(width, height),
+      new THREE.Vector2(initW, initH),
       quality === "ultra" ? 0.34 : 0.22,
       0.35,
       0.82
@@ -306,12 +307,13 @@ export function Scene3D({
     io.observe(host);
 
     const ro = new ResizeObserver(() => {
-      const w = Math.max(host.clientWidth, 240);
-      camera.aspect = w / height;
+      const w = Math.max(host.clientWidth, 220);
+      const h = Math.max(host.clientHeight || height || 300, 180);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, height);
-      composer.setSize(w, height);
-      bloomPass.resolution.set(w, height);
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
     });
     ro.observe(host);
 
@@ -464,15 +466,8 @@ export function Scene3D({
       ) : (
         <div
           ref={hostRef}
-          style={{
-            width: "100%",
-            height,
-            borderRadius: 14,
-            overflow: "hidden",
-            cursor: "grab",
-            background: "radial-gradient(circle at 50% 35%, rgba(255,26,64,.08), rgba(5,5,7,.92) 72%)",
-            border: "1px solid var(--line)",
-          }}
+          className="scene3d-host"
+          style={height !== 360 ? { height } : undefined}
         />
       )}
 
