@@ -150,17 +150,15 @@ npm run dev                   # Runs on http://localhost:3000
 ```bash
 python -m pytest -v
 ```
-Runs **50 automated tests** covering auth, CSRF rotation, login lock-out, CORS allowlisting, OpenAPI schema integrity, multi-format loaders, cleaning rules, planted decline detection, Isolation Forest anomaly flagging, what-if math, goals/notes privacy, and strict color-palette enforcement.
+Runs **52 automated tests** covering auth, CSRF rotation, login lock-out, CORS allowlisting, OpenAPI schema integrity, multi-format loaders, cleaning rules, live row CRUD dashboard sync, dataset-grounded AI assistant Q&A, planted decline detection, Isolation Forest anomaly flagging, what-if math, goals/notes privacy, and strict color-palette enforcement.
 
 ### Next.js Frontend Checks
 ```bash
 cd web
 npm run typecheck             # tsc --noEmit
 npm run lint                  # eslint .
-# Static export build for Netlify (Linux/macOS):
-NEXT_OUTPUT_EXPORT=true npm run build
-# Windows PowerShell:
-$env:NEXT_OUTPUT_EXPORT="true"; npm run build
+npm run build:export          # static export (web/out/) for Cloudflare Workers
+npm run cf:deploy             # build + deploy to Cloudflare Workers
 ```
 
 ---
@@ -239,4 +237,4 @@ Full OpenAPI 3.1 schema is exported at [`openspec/openapi.yaml`](openspec/openap
 
 ## Resume Line *(use only what you've run and tested)*
 
-*Built a FastAPI + Pandas analytics API paired with a Next.js (TypeScript) frontend deployed on Netlify that cleans multi-format sales data, ranks product/region contributors to profit changes, flags anomalies with Isolation Forest, and generates evidence-based HTML/CSV reports; validated with 50 automated tests on a dataset with a planted decline.*
+*Built a FastAPI + Pandas analytics API paired with a Next.js (TypeScript) + Three.js WebGL2 frontend deployed on Cloudflare Workers that cleans multi-format sales data, supports live row CRUD auto-sync across 8+ interactive charts, ranks product/region contributors to profit changes, flags anomalies with Isolation Forest, and powers a data-grounded AI Business Detective assistant; validated with 52 automated tests on a dataset with a planted decline.*
