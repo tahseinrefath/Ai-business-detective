@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { CountUp } from "@/components/CountUp";
+import { HeroCaseCard3D } from "@/components/HeroCaseCard3D";
 import { Scene3D } from "@/components/Scene3D";
 import { useToast } from "@/components/ToastProvider";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -140,7 +141,7 @@ export default function HomePage() {
             </div>
             <div className="card">
               <b>
-                <CountUp value={50} durationMs={1200} />
+                <CountUp value={52} durationMs={1200} />
               </b>
               <span>automated tests</span>
             </div>
@@ -152,47 +153,7 @@ export default function HomePage() {
         </div>
 
         <div className="fade" style={{ animationDelay: ".15s" }}>
-          <div className="card glow hero-card">
-            <div className="between">
-              <b>Profit · Sep → Oct</b>
-              <span className="tag high">−22.7%</span>
-            </div>
-            <div className="mini-kpis" style={{ marginTop: 12 }}>
-              <div className="mini">
-                <small>Biggest contributor</small>
-                <b>Laptop · South</b>
-              </div>
-              <div className="mini">
-                <small>Orders in segment</small>
-                <b className="down">−72%</b>
-              </div>
-              <div className="mini">
-                <small>Avg discount</small>
-                <b className="down">+11.7 pts</b>
-              </div>
-              <div className="mini">
-                <small>Unusual days</small>
-                <b>3 flagged</b>
-              </div>
-            </div>
-            <svg className="spark" viewBox="0 0 400 90" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="sg" x1="0" x2="1">
-                  <stop offset="0" stopColor="#c9cdd3" />
-                  <stop offset="1" stopColor="#ff1a40" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M0 60 C40 55 60 30 100 38 S160 62 200 42 S270 14 310 52 S370 70 400 78"
-                fill="none"
-                stroke="url(#sg)"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="float-chip c1">🚨 Spike on 21 Sep</span>
-            <span className="float-chip c2">✅ Evidence-based</span>
-          </div>
+          <HeroCaseCard3D />
         </div>
       </section>
 

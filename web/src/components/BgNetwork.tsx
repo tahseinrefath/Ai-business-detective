@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { createStudioEnvironment } from "@/lib/procedural3d";
 
 const TILT_SELECTOR =
-  ".card.hover, .card.kpi, .card.feat, .hero-card, .stats .card, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
+  ".card.hover, .card.kpi, .card.feat, .stats .card, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
 const SPOT_SELECTOR = ".card, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
 
 export function BgNetwork() {
