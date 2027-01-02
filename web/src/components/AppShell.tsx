@@ -5,7 +5,6 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { BgNetwork } from "@/components/BgNetwork";
 import { CommandPalette } from "@/components/CommandPalette";
 import { Navbar } from "@/components/Navbar";
-import { PortfolioAssistant } from "@/components/PortfolioAssistant";
 import { ToastProvider } from "@/components/ToastProvider";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -23,7 +22,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           Contributors show <b>where</b> a change happened — not proof of <b>why</b>. Sample data is illustrative only.
         </footer>
         <CommandPalette open={palOpen} onOpenChange={setPalOpen} />
-        <PortfolioAssistant />
       </AuthProvider>
     </ToastProvider>
   );

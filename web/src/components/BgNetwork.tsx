@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-const TILT_SELECTOR = ".card, .kpi, .feat, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
+const TILT_SELECTOR = ".card.hover, .card.kpi, .card.feat, .hero-card, .stats .card, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
+const SPOT_SELECTOR = ".card, .pulse .p, .mini, .badge, .fc .d, .drv .d, .result .d";
 
 export function BgNetwork() {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -22,28 +23,27 @@ export function BgNetwork() {
 
     const onPointerMove = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
-      const card = target?.closest?.(TILT_SELECTOR) as HTMLElement | null;
-      if (activeCard && activeCard !== card) {
+      const spotCard = target?.closest?.(SPOT_SELECTOR) as HTMLElement | null;
+      const tiltCard = target?.closest?.(TILT_SELECTOR) as HTMLElement | null;
+      if (activeCard && activeCard !== tiltCard) {
         resetCard(activeCard);
       }
-      activeCard = card;
-      if (!card) return;
+      activeCard = tiltCard;
+      const refCard = tiltCard || spotCard;
+      if (!refCard) return;
 
       const x = e.clientX;
       const y = e.clientY;
       if (tiltRaf) cancelAnimationFrame(tiltRaf);
       tiltRaf = requestAnimationFrame(() => {
-        const r = card.getBoundingClientRect();
+        const r = refCard.getBoundingClientRect();
         if (!r.width || !r.height) return;
         const px = x - r.left;
         const py = y - r.top;
-        card.style.setProperty("--mx", `${px.toFixed(1)}px`);
-        card.style.setProperty("--my", `${py.toFixed(1)}px`);
+        refCard.style.setProperty("--mx", `${px.toFixed(1)}px`);
+        refCard.style.setProperty("--my", `${py.toFixed(1)}px`);
 
-        // Keep Plotly interactive charts flat so tooltip coordinates remain exact
-        if (card.classList.contains("chart") || card.closest(".chart")) {
-          card.style.setProperty("--rx", "0deg");
-          card.style.setProperty("--ry", "0deg");
+        if (!tiltCard || tiltCard.classList.contains("chart") || tiltCard.closest(".chart")) {
           return;
         }
 
@@ -51,9 +51,9 @@ export function BgNetwork() {
         const ny = (py / r.height - 0.5) * 2;
         const rx = THREE.MathUtils.clamp(-ny * 4.2, -5, 5);
         const ry = THREE.MathUtils.clamp(nx * 4.2, -5, 5);
-        card.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
-        card.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
-        card.style.setProperty("--tz", "10px");
+        tiltCard.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+        tiltCard.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+        tiltCard.style.setProperty("--tz", "10px");
       });
     };
 

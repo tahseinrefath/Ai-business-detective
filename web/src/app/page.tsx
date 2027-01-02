@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { CountUp } from "@/components/CountUp";
-import { openPortfolioAssistant } from "@/components/PortfolioAssistant";
-import { PortfolioSections } from "@/components/PortfolioSections";
 import { Scene3D } from "@/components/Scene3D";
 import { useToast } from "@/components/ToastProvider";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -128,13 +126,6 @@ export default function HomePage() {
                 </Link>
               </>
             )}
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => openPortfolioAssistant()}
-            >
-              🤖 Ask AI Assistant
-            </button>
           </div>
           <div className="stats">
             <div className="card">
@@ -372,7 +363,7 @@ export default function HomePage() {
         </section>
       )}
 
-      <section style={{ marginTop: 34 }}>
+      <section id="stage3d" style={{ marginTop: 34, scrollMarginTop: 84 }}>
         <Scene3D
           title="3D Evidence Stage"
           subtitle="Procedural octagonal plinth & CNC bezel · MSU channel-packed PBR · PCF shadow mapping · 160 GPU-instanced telemetry shards · Volumetric light · Filmic color grading"
@@ -380,7 +371,7 @@ export default function HomePage() {
         />
       </section>
 
-      <h2 className="sec reveal">
+      <h2 id="features" className="sec reveal" style={{ scrollMarginTop: 84 }}>
         Everything an analyst does by hand — <span className="grad">automated</span>
       </h2>
       <p className="sec-sub reveal">From a raw spreadsheet to a defensible explanation in a few clicks.</p>
@@ -403,10 +394,10 @@ export default function HomePage() {
         </div>
         <div className="card feat hover reveal b3">
           <div className="ico">🎛️</div>
-          <h3>Interactive dashboard</h3>
+          <h3>Interactive live 3D dashboard</h3>
           <p>
-            Filter by region, category, product and dates. Heatmaps, trends, margin-by-discount and a simple next-month
-            projection.
+            Filter by region, category, product and dates. Combo bar/line, pie, heatmap, bubble matrix, 3D stage and
+            real-time sync whenever rows change.
           </p>
         </div>
         <div className="card feat hover reveal b3">
@@ -424,8 +415,8 @@ export default function HomePage() {
         </div>
         <div className="card feat hover reveal b2">
           <div className="ico">🗂️</div>
-          <h3>Data explorer</h3>
-          <p>Search, sort and page through your cleaned data. Export it as CSV.</p>
+          <h3>Live data explorer</h3>
+          <p>Add, edit, delete, search, sort and page through cleaned rows with automatic dashboard sync and CSV export.</p>
         </div>
         <div className="card feat hover reveal b2">
           <div className="ico">📄</div>
@@ -465,7 +456,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <h2 className="sec reveal">How it works</h2>
+      <h2 id="workflow" className="sec reveal" style={{ scrollMarginTop: 84 }}>How it works</h2>
       <div className="grid g4 steps" style={{ marginTop: 26 }}>
         <div className="card reveal">
           <b>Upload</b>
@@ -493,7 +484,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <h2 className="sec reveal">Good questions</h2>
+      <h2 id="faq" className="sec reveal" style={{ scrollMarginTop: 84 }}>Good questions</h2>
       <div style={{ marginTop: 20, maxWidth: 820 }} className="reveal">
         <details className="faq">
           <summary>Does the AI make up causes?</summary>
@@ -529,8 +520,6 @@ export default function HomePage() {
           <p>It extends the monthly trend in a straight line. It is a rough guide, not a prediction.</p>
         </details>
       </div>
-
-      <PortfolioSections />
 
       <section className="card glow cta reveal">
         <h2>

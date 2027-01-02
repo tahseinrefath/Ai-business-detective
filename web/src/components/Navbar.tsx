@@ -7,7 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { getApiUrl } from "@/lib/api";
 import { initialsOf } from "@/lib/format";
 
-const AUTH_NAV_ITEMS = [
+const NAV_ITEMS = [
   { href: "/", label: "Home", match: "/" },
   { href: "/dashboard", label: "Dashboard", match: "/dashboard" },
   { href: "/investigation", label: "Investigate", match: "/investigation" },
@@ -17,11 +17,10 @@ const AUTH_NAV_ITEMS = [
 ];
 
 const PUBLIC_NAV_ITEMS = [
-  { href: "/#about", label: "About" },
-  { href: "/#skills", label: "Skills" },
-  { href: "/#projects", label: "Projects" },
-  { href: "/#services", label: "Services" },
-  { href: "/#contact", label: "Contact" },
+  { href: "/#features", label: "Capabilities" },
+  { href: "/#workflow", label: "Workflow" },
+  { href: "/#stage3d", label: "3D Stage" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
 export function Navbar({ onOpenPalette }: { onOpenPalette: () => void }) {
@@ -74,7 +73,7 @@ export function Navbar({ onOpenPalette }: { onOpenPalette: () => void }) {
 
         <div className="links">
           {authenticated
-            ? AUTH_NAV_ITEMS.map((item) => {
+            ? NAV_ITEMS.map((item) => {
                 const active =
                   item.match === "/"
                     ? pathname === "/"

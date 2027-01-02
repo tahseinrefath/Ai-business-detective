@@ -37,16 +37,16 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: "AI Business Detective — Evidence-First Analytics & 3D Stage",
+    title: "AI Business Detective — Evidence-First Analytics & 3D Dashboard",
     description:
-      "Live dynamic business dashboard, 8+ Plotly charts, row-level CRUD sync, and a Three.js WebGL2 PBR 3D stage.",
-    images: [{ url: "/og-image.jpg", width: 1600, height: 900, alt: "AI Business Detective Showcase" }],
+      "Live dynamic business dashboard, 8+ Plotly charts, row-level CRUD sync, root-cause investigation, and a Three.js WebGL2 3D stage.",
+    images: [{ url: "/og-image.jpg", width: 1600, height: 900, alt: "AI Business Detective Dashboard Showcase" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI Business Detective — Evidence-First Analytics & 3D Stage",
+    title: "AI Business Detective — Evidence-First Analytics & 3D Dashboard",
     description:
-      "Live dynamic business dashboard, 8+ Plotly charts, row-level CRUD sync, and a Three.js WebGL2 PBR 3D stage.",
+      "Live dynamic business dashboard, 8+ Plotly charts, row-level CRUD sync, root-cause investigation, and a Three.js WebGL2 3D stage.",
     images: ["/og-image.jpg"],
   },
 };
